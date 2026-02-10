@@ -7,7 +7,7 @@
 //
 //////////////////////////////////////////////////////////////
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {Tree} from '../tree';
 import * as pgadminUtils from '../../utils';
 
@@ -19,6 +19,9 @@ import { generateNodeUrl } from '../../../../browser/static/js/node_ajax';
 import { copyToClipboard } from '../../clipboard';
 import { usePgAdmin } from '../../PgAdminProvider';
 import ObjectExplorerFilter from './ObjectExplorerFilter';
+import gettext from 'sources/gettext';
+import getApiInstance from '../../api_instance';
+import url_for from 'sources/url_for';
 
 function postTreeReady(b) {
   const draggableTypes = [
@@ -106,6 +109,8 @@ export default function ObjectExplorer() {
   const contextMenuItems = pgAdmin.Browser.BrowserContextMenu;
   const [treeModelLoaded, setTreeModelLoaded] = useState(false);
   const treeModelXRef = useRef();
+  const [isDragOver, setIsDragOver] = useState(false);
+  const dragCounter = useRef(0);
   const MOUNT_POINT = '/browser';
   const mtree = useMemo(()=>new ManageTreeNodes(), []);
 
@@ -184,12 +189,78 @@ export default function ObjectExplorer() {
     }
   }, []);
 
+  const handleDragEnter = useCallback((e) => {
+    e.preventDefault();
+    if (e.dataTransfer.types.includes('Files')) {
+      dragCounter.current++;
+      setIsDragOver(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e) => {
+    e.preventDefault();
+    dragCounter.current--;
+    if (dragCounter.current === 0) {
+      setIsDragOver(false);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((e) => {
+    if (e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    dragCounter.current = 0;
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    const jsonFile = files.find((f) => f.name.endsWith('.json'));
+    if (!jsonFile) {
+      pgAdmin.Browser.notifier.error(gettext('Please drop a .json server config file.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try {
+        data = JSON.parse(reader.result);
+      } catch {
+        pgAdmin.Browser.notifier.error(gettext('Invalid JSON file. Could not parse the dropped file.'));
+        return;
+      }
+
+      if (!data.Servers || typeof data.Servers !== 'object') {
+        pgAdmin.Browser.notifier.error(gettext('Invalid server config. The JSON file must contain a "Servers" key.'));
+        return;
+      }
+
+      // TODO: Plan 02-02 will wire API call, toast, and tree refresh here.
+      // For now, log success to confirm file reading works.
+      console.log('Quick Import: parsed', Object.keys(data.Servers).length, 'server(s) from', jsonFile.name);
+    };
+    reader.onerror = () => {
+      pgAdmin.Browser.notifier.error(gettext('Failed to read the dropped file.'));
+    };
+    reader.readAsText(jsonFile);
+  }, [pgAdmin]);
+
   if(!treeModelLoaded) {
     return <span>Loading...</span>;
   }
 
   return (
-    <>
+    <div
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+      style={{ height: '100%', position: 'relative' }}
+    >
       <FileTreeX
         model={treeModelXRef.current}
         onReady={itemHandle}
@@ -202,6 +273,11 @@ export default function ObjectExplorer() {
       <ObjectExplorerFilter />
       <ContextMenu position={contextPos} onClose={()=>setContextPos(null)}
         menuItems={contextMenuItems} label="Object Context Menu" />
-    </>
+      {isDragOver && (
+        <div className="quick-import-drop-overlay">
+          {gettext('Drop .json server config to import')}
+        </div>
+      )}
+    </div>
   );
 }
