@@ -189,6 +189,63 @@ def _find_existing_server(host, port, username, user_id):
     ).first()
 
 
+def validate_import_data(data, is_admin):
+    """Validate the structure and required fields of import JSON data.
+
+    Args:
+        data: dict -- the parsed JSON body from the request.
+        is_admin: bool -- whether the user has administrator privileges.
+
+    Returns:
+        None on success, or an error message string on failure.
+    """
+    if "Servers" not in data:
+        return _("'Servers' attribute not found in the JSON data.")
+
+    if not isinstance(data["Servers"], dict) or len(data["Servers"]) == 0:
+        return _("'Servers' must be a non-empty object.")
+
+    for key, obj in data["Servers"].items():
+        # Required attributes
+        for attrib in ("Group", "Name"):
+            if attrib not in obj:
+                return _(
+                    "'%s' attribute not found for server '%s'" % (attrib, key)
+                )
+
+        is_service = obj.get("Service", None) is not None
+
+        if not is_service:
+            for attrib in ("Port", "Username"):
+                if attrib not in obj:
+                    return _(
+                        "'%s' attribute not found for server '%s'"
+                        % (attrib, key)
+                    )
+
+            if "Host" not in obj:
+                return _(
+                    "'Host' or 'Service' attribute not found for server '%s'"
+                    % key
+                )
+
+        if "MaintenanceDB" not in obj:
+            return _(
+                "'MaintenanceDB' attribute not found for server '%s'" % key
+            )
+
+        # Port type and range validation
+        if "Port" in obj:
+            if not isinstance(obj["Port"], int):
+                return _("Port must be an integer for server '%s'" % key)
+            if obj["Port"] < 1 or obj["Port"] > 65534:
+                return _(
+                    "Port must be between 1 and 65534 for server '%s'" % key
+                )
+
+    return None
+
+
 def import_servers_from_data(data, user_id, is_admin):
     """Import servers from parsed JSON data into the database.
 
