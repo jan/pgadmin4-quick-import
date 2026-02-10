@@ -20,7 +20,7 @@ import { copyToClipboard } from '../../clipboard';
 import { usePgAdmin } from '../../PgAdminProvider';
 import ObjectExplorerFilter from './ObjectExplorerFilter';
 import gettext from 'sources/gettext';
-import getApiInstance from '../../api_instance';
+import getApiInstance, { parseApiError } from '../../api_instance';
 import url_for from 'sources/url_for';
 
 function postTreeReady(b) {
@@ -239,9 +239,34 @@ export default function ObjectExplorer() {
         return;
       }
 
-      // TODO: Plan 02-02 will wire API call, toast, and tree refresh here.
-      // For now, log success to confirm file reading works.
-      console.log('Quick Import: parsed', Object.keys(data.Servers).length, 'server(s) from', jsonFile.name);
+      const api = getApiInstance();
+      const importUrl = url_for('quick_import.import_servers');
+
+      api.post(importUrl, data)
+        .then((res) => {
+          const result = res.data.data;
+          const parts = [];
+          if (result.created > 0) {
+            parts.push(gettext('%s server(s) created', result.created));
+          }
+          if (result.updated > 0) {
+            parts.push(gettext('%s server(s) updated', result.updated));
+          }
+          if (result.skipped > 0) {
+            parts.push(gettext('%s server(s) skipped', result.skipped));
+          }
+          const msg = parts.length > 0
+            ? parts.join(', ')
+            : gettext('No servers imported');
+
+          pgAdmin.Browser.notifier.success(msg);
+          pgAdmin.Browser.tree.destroy();
+        })
+        .catch((err) => {
+          pgAdmin.Browser.notifier.error(
+            gettext('Import failed: ') + parseApiError(err)
+          );
+        });
     };
     reader.onerror = () => {
       pgAdmin.Browser.notifier.error(gettext('Failed to read the dropped file.'));
