@@ -9,7 +9,7 @@
 
 """A blueprint module implementing the quick import servers functionality"""
 
-from flask import current_app
+from flask import current_app, request
 from flask_babel import gettext as _
 from flask_security import current_user
 from pgadmin.user_login_check import pga_login_required
@@ -323,3 +323,47 @@ def import_servers_from_data(data, user_id, is_admin):
     db.session.commit()
 
     return results
+
+
+@blueprint.route('/import', methods=['POST'], endpoint='import_servers')
+@pga_login_required
+def import_servers():
+    """Import servers from JSON data posted in request body."""
+    # 1. Parse JSON body
+    try:
+        data = request.get_json(force=False, silent=False)
+    except Exception:
+        data = None
+
+    if data is None:
+        return bad_request(
+            errormsg=_("Could not parse JSON from request body.")
+        )
+
+    # 2. Validate structure and required fields
+    is_admin = current_user.has_role("Administrator")
+    errmsg = validate_import_data(data, is_admin)
+    if errmsg is not None:
+        return bad_request(errormsg=errmsg)
+
+    # 3. Call import service with atomic transaction wrapper
+    try:
+        results = import_servers_from_data(data, current_user.id, is_admin)
+        return make_json_response(
+            success=1,
+            data={
+                "servers": results,
+                "created": sum(
+                    1 for r in results if r["action"] == "created"
+                ),
+                "updated": sum(
+                    1 for r in results if r["action"] == "updated"
+                ),
+                "skipped": sum(
+                    1 for r in results if r["action"] == "skipped"
+                ),
+            }
+        )
+    except Exception as e:
+        db.session.rollback()
+        return internal_server_error(errormsg=str(e))
