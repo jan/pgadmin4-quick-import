@@ -9,13 +9,15 @@
 
 """A blueprint module implementing the quick import servers functionality"""
 
-from flask import current_app, request
+from flask import current_app, render_template, request, url_for
 from flask_babel import gettext as _
 from flask_security import current_user
+from flask_wtf.csrf import generate_csrf
 from pgadmin.user_login_check import pga_login_required
 from pgadmin.utils import PgAdminModule
 from pgadmin.utils.ajax import bad_request, make_json_response, \
     internal_server_error
+from pgadmin.utils.csrf import pgCSRFProtect
 from pgadmin.model import ServerGroup, Server, db
 from sqlalchemy.exc import IntegrityError
 
@@ -36,7 +38,10 @@ class QuickImportModule(PgAdminModule):
         Returns:
             list: URL endpoints for quick import module
         """
-        return ['quick_import.import_servers']
+        return [
+            'quick_import.import_servers',
+            'quick_import.confirm',
+        ]
 
 
 blueprint = QuickImportModule(MODULE_NAME, __name__)
@@ -323,6 +328,48 @@ def import_servers_from_data(data, user_id, is_admin):
     db.session.commit()
 
     return results
+
+
+@blueprint.route('/confirm', methods=['GET'], endpoint='confirm')
+@pgCSRFProtect.exempt
+@pga_login_required
+def confirm():
+    """Render the server import confirmation page.
+
+    Decodes server config from URL params (flat or base64),
+    validates the data structure, and renders a confirmation page
+    with server details for user review before import.
+
+    GET is CSRF-exempt because this URL is accessed from external
+    links that have no CSRF token. The actual import POST goes to
+    the existing /import endpoint which remains CSRF-protected.
+    """
+    from .url_params import decode_url_params
+
+    server_data, error = decode_url_params(request.args)
+
+    is_admin = current_user.has_role("Administrator")
+
+    # If URL params decoded successfully, also run structural validation
+    if error is None:
+        errmsg = validate_import_data(server_data, is_admin)
+        if errmsg is not None:
+            error = errmsg
+
+    page_props = {
+        'serverData': server_data if error is None else None,
+        'error': error,
+        'csrfToken': generate_csrf(),
+        'csrfTokenHeader': current_app.config.get(
+            'WTF_CSRF_HEADERS', ['X-CSRFToken']
+        )[0],
+        'importUrl': url_for('quick_import.import_servers'),
+        'browserUrl': url_for('browser.index'),
+    }
+
+    return render_template(
+        "quick_import/confirm.html", page_props=page_props
+    )
 
 
 @blueprint.route('/import', methods=['POST'], endpoint='import_servers')
