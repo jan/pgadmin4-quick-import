@@ -29,6 +29,7 @@ let webpackShimConfig = {
     'tools': path.join(__dirname, './pgadmin/tools/'),
     'pgbrowser': path.join(__dirname, './pgadmin/browser/static/js/'),
     'security.pages': path.join(__dirname, './pgadmin/static/js/SecurityPages/index.jsx'),
+    'quick_import.confirm': path.join(__dirname, './pgadmin/tools/quick_import/static/js/index.js'),
 
     // Vendor JS
     'moment': path.join(__dirname, './node_modules/moment/moment'),

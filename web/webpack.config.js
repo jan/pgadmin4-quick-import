@@ -87,6 +87,7 @@ module.exports = [{
   entry: {
     'app.bundle': sourceDir + '/bundle/app.js',
     'security.pages': 'security.pages',
+    'quick_import.confirm': './pgadmin/tools/quick_import/static/js/index.js',
     sqleditor: './pgadmin/tools/sqleditor/static/js/index.js',
     schema_diff: './pgadmin/tools/schema_diff/static/js/index.js',
     erd_tool: './pgadmin/tools/erd/static/js/index.js',
