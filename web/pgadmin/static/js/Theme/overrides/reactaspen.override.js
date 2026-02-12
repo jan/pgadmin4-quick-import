@@ -41,6 +41,25 @@ export default function reactAspenOverride(theme) {
       height: '100%',
     },
 
+    '.quick-import-drop-overlay': {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.palette.primary.main + '14',
+      border: '2px dashed ' + theme.palette.primary.main,
+      borderRadius: '4px',
+      zIndex: 10,
+      pointerEvents: 'none',
+      color: theme.palette.primary.main,
+      fontSize: '0.9rem',
+      fontWeight: 500,
+    },
+
     '.file-tree>': {
       div: {
         position: 'absolute' + ' !important',

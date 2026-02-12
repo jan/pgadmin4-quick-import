@@ -67,6 +67,9 @@ class ToolsModule(PgAdminModule):
         from .user_management import blueprint as module
         app.register_blueprint(module)
 
+        from .quick_import import blueprint as module
+        app.register_blueprint(module)
+
     def get_exposed_url_endpoints(self):
         """
         Returns:

@@ -972,7 +972,8 @@ class KeyManager:
 
 def get_safe_post_login_redirect():
     allow_list = [
-        url_for('browser.index')
+        url_for('browser.index'),
+        url_for('quick_import.confirm'),
     ]
     if "SCRIPT_NAME" in os.environ and os.environ["SCRIPT_NAME"]:
         allow_list.append(os.environ["SCRIPT_NAME"])

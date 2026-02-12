@@ -68,7 +68,8 @@
                     'pgadmin.server.supported_servers': "{{ url_for('browser.index') }}" + "server/supported_servers",
                     'pgadmin.user_management.current_user': "{{ url_for('user_management.index') }}" + "current_user",
                     'translations': "{{ url_for('tools.index') }}" + "translations",
-                    'security.pages': "{{ url_for('static', filename='js/generated/security.pages') }}"
+                    'security.pages': "{{ url_for('static', filename='js/generated/security.pages') }}",
+                    'quick_import.confirm': "{{ url_for('static', filename='js/generated/quick_import.confirm') }}"
                 }
             });
 
