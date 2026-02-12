@@ -17,8 +17,8 @@
 try {
     require(
         ['quick_import.confirm'],
-        function(module) {
-            module.default({{ page_props | tojson | safe }});
+        function() {
+            window.renderConfirmImport({{ page_props | tojson | safe }});
         }, function() {
             console.log(arguments);
         }

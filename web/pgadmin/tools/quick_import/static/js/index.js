@@ -11,11 +11,11 @@ import ReactDOM from 'react-dom/client';
 import Theme from 'sources/Theme';
 import ConfirmImport from './ConfirmImport';
 
-export default function renderConfirmImport(pageProps) {
+window.renderConfirmImport = function(pageProps) {
   const root = ReactDOM.createRoot(document.querySelector('#root'));
   root.render(
     <Theme>
       <ConfirmImport {...pageProps} />
     </Theme>
   );
-}
+};
