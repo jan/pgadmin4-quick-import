@@ -147,6 +147,32 @@ export default function ObjectExplorer() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!treeModelLoaded) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const created = parseInt(params.get('qi_created')) || 0;
+    const updated = parseInt(params.get('qi_updated')) || 0;
+    const skipped = parseInt(params.get('qi_skipped')) || 0;
+
+    if (created > 0 || updated > 0 || skipped > 0) {
+      // Clean URL first to prevent re-trigger on refresh
+      window.history.replaceState({}, '', window.location.pathname);
+
+      // Build toast message (same format as drag-and-drop handler)
+      const parts = [];
+      if (created > 0) parts.push(gettext('%s server(s) created', created));
+      if (updated > 0) parts.push(gettext('%s server(s) updated', updated));
+      if (skipped > 0) parts.push(gettext('%s server(s) skipped', skipped));
+      const msg = parts.length > 0
+        ? parts.join(', ')
+        : gettext('No servers imported');
+
+      pgAdmin.Browser.notifier.success(msg);
+      pgAdmin.Browser.tree.destroy();
+    }
+  }, [treeModelLoaded]);
+
   const itemHandle = function onReady(handler) {
     pgAdmin.Browser.tree = new Tree(handler, mtree, pgAdmin.Browser);
     postTreeReady(pgAdmin.Browser);
