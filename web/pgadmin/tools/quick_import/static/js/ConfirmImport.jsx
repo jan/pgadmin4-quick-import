@@ -14,7 +14,6 @@ import {
   TableHead, TableRow,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import gettext from 'sources/gettext';
 import PropTypes from 'prop-types';
@@ -86,7 +85,6 @@ export default function ConfirmImport({
 }) {
   const [status, setStatus] = useState(initialError ? 'error' : 'idle');
   const [errorMsg, setErrorMsg] = useState(initialError || '');
-  const [result, setResult] = useState(null);
 
   const handleImport = () => {
     setStatus('importing');
@@ -110,8 +108,18 @@ export default function ConfirmImport({
         return response.json();
       })
       .then((body) => {
-        setResult(body.data);
-        setStatus('success');
+        const result = body.data;
+        const params = new URLSearchParams();
+        if (result.created > 0) params.set('qi_created', result.created);
+        if (result.updated > 0) params.set('qi_updated', result.updated);
+        if (result.skipped > 0) params.set('qi_skipped', result.skipped);
+        const qs = params.toString();
+        if (qs) {
+          const separator = browserUrl.includes('?') ? '&' : '?';
+          window.location.href = browserUrl + separator + qs;
+        } else {
+          window.location.href = browserUrl;
+        }
       })
       .catch((err) => {
         setErrorMsg(err.message || gettext('An unexpected error occurred'));
@@ -136,33 +144,6 @@ export default function ConfirmImport({
           </Box>
           <Typography color="error">
             {errorMsg}
-          </Typography>
-          <ButtonRow>
-            <Button variant="contained" onClick={handleCancel}>
-              {gettext('Go to pgAdmin')}
-            </Button>
-          </ButtonRow>
-        </StyledCard>
-      </StyledRoot>
-    );
-  }
-
-  // Success state -- import completed
-  if (status === 'success' && result) {
-    return (
-      <StyledRoot>
-        <StyledCard elevation={3}>
-          <Box display="flex" alignItems="center" gap={1}>
-            <CheckCircleOutlineIcon color="success" />
-            <Typography variant="h6">
-              {gettext('Import Complete')}
-            </Typography>
-          </Box>
-          <Typography>
-            {gettext(
-              '%s server(s) created, %s updated, %s skipped.',
-              result.created, result.updated, result.skipped
-            )}
           </Typography>
           <ButtonRow>
             <Button variant="contained" onClick={handleCancel}>
